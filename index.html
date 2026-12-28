@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Let's Chat</title>
+<!-- Firebase SDK - YOUR OLD PROJECT let-s-chat-a1c00 -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; font-family:system-ui, Arial, sans-serif; }
+body { background:#F2F4F7; padding-bottom:70px; }
+body.dark { background:#111; color:#fff; }
+body.dark .card, body.dark .topbar, body.dark .bottom-nav,
+body.dark #drawer, body.dark #sheet, body.dark #chatBox,
+body.dark .login-card, body.dark #customModal > div { background:#1C1E22; color:#fff; }
+body.dark input { background:#2A2D33; color:#fff; }
+#splash { position:fixed; inset:0; background:#1877F2; z-index:1000; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#fff; transition:.3s; cursor:pointer; }
+#splash.hide { opacity:0; pointer-events:none; }
+.logo-mark { width:72px; height:72px; background:#fff; border-radius:20px; display:flex; align-items:center; justify-content:center; font-size:38px; }
+.topbar { background:#fff; height:56px; display:flex; align-items:center; justify-content:space-between; padding:0 12px; position:sticky; top:0; z-index:50; box-shadow:0 1px 0 #ddd; }
+.brand { display:flex; gap:8px; align-items:center; }
+.brand-mark { width:34px; height:34px; background:#1877F2; border-radius:9px; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:900; }
+.brand b { font-size:19px; }
+.brand small { display:block; font-size:11px; color:#666; }
+.icon-btn { width:38px; height:38px; border-radius:50%; background:#F0F2F5; border:none; font-size:17px; display:flex; align-items:center; justify-content:center; position:relative; }
+.icon-btn .badge { position:absolute; top:-2px; right:-2px; background:red; color:#fff; font-size:10px; min-width:16px; height:16px; border-radius:10px; display:flex; align-items:center; justify-content:center; }
+.avatar { width:38px; height:38px; border-radius:50%; background:#1877F2; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:800; overflow:hidden; flex-shrink:0; }
+.avatar img { width:100%; height:100%; object-fit:cover; }
+.avatar.big { width:84px; height:84px; font-size:30px; }
+#loginPage { padding:20px; max-width:420px; margin:0 auto; }
+.login-hero { text-align:center; margin:20px 0; }
+.login-hero .logo-mark { margin:0 auto; }
+.login-hero h1 { font-size:34px; color:#1877F2; margin-top:10px; }
+.login-card { background:#fff; border-radius:14px; padding:18px; box-shadow:0 4px 16px rgba(0,0,0,.08); }
+.login-card input { width:100%; padding:14px; margin-bottom:10px; border:1.5px solid #ddd; border-radius:10px; font-size:15px; outline:none; background:#F8F9FA; }
+.btn { width:100%; padding:13px; border:none; border-radius:10px; font-size:15px; font-weight:700; }
+.btn-blue { background:#1877F2; color:#fff; }
+.btn-green { background:#00A400; color:#fff; }
+.btn-gray { background:#E4E6EB; }
+.feed { max-width:580px; margin:0 auto; padding:0 10px; }
+.card { background:#fff; margin:10px 0; padding:14px; border-radius:14px; box-shadow:0 1px 2px rgba(0,0,0,.06); }
+.stories { display:flex; gap:8px; overflow-x:auto; }
+.story { min-width:108px; height:175px; border-radius:14px; position:relative; overflow:hidden; cursor:pointer; flex-shrink:0; display:flex; align-items:flex-end; justify-content:center; padding-bottom:10px; background:#333; }
+.story img, .story video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.story .big { font-size:48px; position:absolute; top:34px; left:0; right:0; text-align:center; z-index:2; }
+.story .label { color:#fff; font-weight:700; font-size:12px; text-shadow:0 2px 6px #000; z-index:2; text-align:center; }
+.story .s-avatar { position:absolute; top:8px; left:8px; width:32px; height:32px; border-radius:50%; border:3px solid #fff; background:#fff; display:flex; align-items:center; justify-content:center; font-weight:800; z-index:2; }
+.s1 { background:linear-gradient(180deg,#1877F2,#00C853); }
+.s2 { background:linear-gradient(180deg,#E91E63,#FF9800); }
+.s3 { background:linear-gradient(180deg,#7C4DFF,#00BCD4); }
+.s4 { background:linear-gradient(180deg,#FF5722,#FFC107); }
+.post-box { display:flex; gap:10px; align-items:center; }
+.post-box input { flex:1; background:#F0F2F5; border:none; padding:11px 14px; border-radius:20px; font-size:14px; outline:none; }
+.post-actions { display:flex; justify-content:space-between; margin-top:12px; padding-top:10px; border-top:1px solid #EEE; font-size:13px; font-weight:600; color:#666; }
+.post-head { display:flex; gap:10px; align-items:center; }
+.post-text { margin:10px 0; font-size:14px; line-height:20px; white-space:pre-wrap; }
+.post-img { width:100%; border-radius:10px; max-height:320px; object-fit:cover; }
+.post-video { width:100%; border-radius:10px; max-height:380px; background:#000; }
+.post-art { border-radius:10px; padding:24px; text-align:center; color:#fff; font-size:22px; font-weight:800; }
+.like-row { display:flex; justify-content:space-around; padding-top:8px; border-top:1px solid #EEE; margin-top:10px; }
+.like-row button { border:none; background:none; font-size:13px; font-weight:600; color:#666; padding:7px; flex:1; }
+.like-row button.liked { color:#1877F2; background:#E7F0FE; }
+.comment-box { display:none; margin-top:10px; border-top:1px solid #EEE; padding-top:8px; }
+.comment-input { display:flex; gap:6px; margin-top:6px; align-items:center; }
+.comment-input input { flex:1; padding:9px 12px; border-radius:18px; border:1px solid #DDD; outline:none; }
+.comment-input button { background:#1877F2; color:#fff; border:none; padding:9px 14px; border-radius:18px; font-weight:700; }
+.bottom-nav { position:fixed; bottom:0; left:0; right:0; height:64px; background:#fff; display:flex; justify-content:space-around; align-items:center; box-shadow:0 -1px 8px rgba(0,0,0,.08); z-index:100; }
+.bottom-nav button { border:none; background:none; display:flex; flex-direction:column; align-items:center; font-size:10px; font-weight:600; color:#666; position:relative; padding:5px 4px; flex:1; }
+.bottom-nav button .ic { font-size:20px; }
+.bottom-nav button.active { color:#1877F2; }
+.badge { position:absolute; top:0; right:8px; background:red; color:#fff; font-size:10px; min-width:16px; height:16px; border-radius:10px; display:flex; align-items:center; justify-content:center; }
+#drawer { position:fixed; top:0; right:-320px; width:300px; max-width:85vw; height:100%; background:#fff; z-index:200; transition:.25s; padding:16px; overflow-y:auto; }
+#drawer.open { right:0; }
+#overlay { position:fixed; inset:0; background:rgba(0,0,0,.45); display:none; z-index:150; }
+#overlay.show { display:block; }
+.menu-item { display:flex; gap:10px; align-items:center; padding:11px; border-radius:10px; width:100%; border:none; background:none; text-align:left; }
+.menu-item .icon { width:38px; height:38px; min-width:38px; border-radius:10px; background:#E7F0FE; display:flex; align-items:center; justify-content:center; font-size:18px; }
+.menu-item .name { flex:1; font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#sheet { position:fixed; bottom:64px; left:0; right:0; background:#fff; border-radius:18px 18px 0 0; z-index:200; display:none; max-height:70vh; overflow-y:auto; padding:16px; }
+#sheet.show { display:block; }
+.sheet-item { display:flex; gap:10px; padding:11px 4px; border-bottom:1px solid #F0F0F0; align-items:center; }
+.sheet-item .info { flex:1; }
+.small-btn { background:#1877F2; color:#fff; border:none; padding:8px 12px; border-radius:18px; font-weight:700; font-size:12px; }
+.small-btn.gray { background:#E4E6EB; color:#111; }
+.setting-row { display:flex; justify-content:space-between; align-items:center; padding:13px 0; border-bottom:1px solid #EEE; }
+.switch { width:48px; height:28px; background:#CCC; border-radius:20px; position:relative; cursor:pointer; }
+.switch.on { background:#1877F2; }
+.switch::after { content:''; position:absolute; top:3px; left:3px; width:22px; height:22px; background:#fff; border-radius:50%; transition:.2s; }
+.switch.on::after { left:23px; }
+#toast { position:fixed; bottom:76px; left:50%; transform:translateX(-50%); background:#111; color:#fff; padding:10px 16px; border-radius:20px; font-size:13px; z-index:600; display:none; max-width:90%; text-align:center; font-weight:600; }
+#chatBox { position:fixed; bottom:64px; right:8px; left:8px; max-width:420px; margin:auto; background:#fff; border-radius:14px; box-shadow:0 0 20px rgba(0,0,0,.3); display:none; z-index:200; }
+.chat-head { background:#1877F2; color:#fff; padding:12px; border-radius:14px 14px 0 0; display:flex; justify-content:space-between; }
+.chat-body { height:240px; overflow-y:auto; padding:12px; }
+.bubble { background:#F0F2F5; padding:9px 12px; border-radius:14px; margin-bottom:7px; font-size:13px; max-width:85%; width:fit-content; }
+.bubble.me { background:#1877F2; color:#fff; margin-left:auto; }
+.chat-input { display:flex; gap:6px; padding:10px; border-top:1px solid #EEE; }
+.chat-input input { flex:1; padding:10px 12px; border-radius:20px; border:1px solid #DDD; outline:none; }
+.chat-input button { background:#1877F2; color:#fff; border:none; padding:10px 14px; border-radius:20px; font-weight:700; }
+#storyViewer { position:fixed; inset:0; background:#000; z-index:300; display:none; flex-direction:column; align-items:center; justify-content:center; color:#fff; padding:16px; text-align:center; }
+#storyViewer img, #storyViewer video { max-width:100%; max-height:52vh; border-radius:12px; }
+.view { display:none; }
+.view.active { display:block; }
+.profile-input { width:100%; padding:12px; border:1px solid #DDD; border-radius:10px; margin-bottom:9px; font-size:14px; }
+input[type=file] { display:none; }
+.call-bar { display:flex; gap:6px; padding:8px; border-bottom:1px solid #EEE; }
+.call-bar button { flex:1; padding:8px; border:none; border-radius:18px; font-weight:700; background:#E7F0FE; color:#1877F2; }
+#customModal { position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:500; display:none; align-items:flex-end; justify-content:center; }
+#customModal > div { background:#fff; width:100%; max-width:500px; border-radius:18px 18px 0 0; padding:18px; padding-bottom:24px; }
+.upload-btns { display:flex; gap:6px; margin:10px 0; }
+.upload-btns button { flex:1; padding:11px; border:none; border-radius:10px; font-weight:700; background:#F0F2F5; font-size:13px; }
+.video-card { position:relative; border-radius:12px; overflow:hidden; background:#000; margin-bottom:10px; }
+.video-card video { width:100%; max-height:340px; display:block; }
+.video-overlay { position:absolute; bottom:8px; left:8px; color:#fff; text-shadow:0 1px 6px #000; }
+.notif-item { display:flex; gap:10px; padding:12px 4px; border-bottom:1px solid #F0F0F0; align-items:center; cursor:pointer; }
+.notif-item.unread { background:#E7F0FE; border-radius:10px; padding:12px 8px; }
+.reel-card { position:relative; border-radius:16px; overflow:hidden; background:#000; margin-bottom:14px; height:520px; }
+.reel-card video { width:100%; height:100%; object-fit:cover; display:block; }
+.reel-side { position:absolute; right:10px; bottom:80px; display:flex; flex-direction:column; gap:12px; align-items:center; z-index:2; }
+.reel-side button { width:50px; height:50px; border-radius:50%; border:none; background:rgba(0,0,0,.55); color:#fff; font-size:20px; }
+.reel-side span { color:#fff; font-size:12px; font-weight:700; text-shadow:0 1px 4px #000; }
+.reel-info { position:absolute; left:10px; bottom:12px; right:70px; color:#fff; text-shadow:0 1px 6px #000; z-index:2; }
+#callScreen { position:fixed; inset:0; background:linear-gradient(180deg,#111,#1877F2); z-index:700; display:none; flex-direction:column; align-items:center; justify-content:center; color:#fff; padding:20px; text-align:center; }
+.call-avatar { width:110px; height:110px; border-radius:50%; background:#fff; color:#1877F2; display:flex; align-items:center; justify-content:center; font-size:48px; font-weight:900; margin-bottom:14px; }
+.call-btn { width:62px; height:62px; border-radius:50%; border:none; font-size:24px; }
+#firebaseStatus { font-size:11px; text-align:center; padding:4px; color:#666; }
+</style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="splash" onclick="this.classList.add('hide')">
+  <div class="logo-mark"><span>💬</span></div>
+  <h1>let's chat</h1>
+  <p style="font-size:13px; opacity:.9; margin-top:4px;">Tap to continue →</p>
+</div>
+
+<div id="overlay" onclick="closeAll()"></div>
+<div id="toast"></div>
+<div id="firebaseStatus">☁️ Connecting to Firebase...</div>
+
+<!-- CALL SCREEN -->
+<div id="callScreen">
+  <div class="call-avatar" id="callAvatar">M</div>
+  <h2 id="callName" style="font-size:26px;">Mary A.</h2>
+  <p id="callStatus" style="opacity:.9; margin-top:6px;">Calling...</p>
+  <p id="callTimer" style="font-size:22px; font-weight:800; margin-top:10px;">00:00</p>
+  <div style="display:flex; gap:14px; margin-top:28px;">
+    <button class="call-btn" id="muteBtn" onclick="toggleMute()" style="background:#fff; color:#111;">🎤</button>
+    <button class="call-btn" onclick="toggleSpeaker()" style="background:#fff; color:#111;">🔊</button>
+    <button class="call-btn" onclick="endCall()" style="background:#FF3B30; color:#fff;">📞</button>
+  </div>
+  <p style="font-size:12px; opacity:.7; margin-top:16px;">Let's Chat Call — Demo (no real audio yet)</p>
+</div>
+
+<!-- STORY VIEWER -->
+<div id="storyViewer">
+  <button onclick="closeStory()" style="position:absolute; top:14px; right:14px; background:#fff; border:none; width:38px; height:38px; border-radius:50%;">✕</button>
+  <div id="storyMedia"></div>
+  <h2 id="storyName" style="margin-top:14px;">Mary</h2>
+  <p id="storyText" style="margin-top:6px; opacity:.9;">Beautiful day!</p>
+  <div style="display:flex; gap:8px; margin-top:18px;">
+    <button onclick="likeStory()" style="background:#1877F2; color:#fff; border:none; padding:12px 20px; border-radius:20px; font-weight:700;">❤️ Like</button>
+    <button onclick="replyStory()" style="background:#fff; border:none; padding:12px 20px; border-radius:20px; font-weight:700;">💬 Reply</button>
+  </div>
+</div>
+
+<!-- CUSTOM POPUP -->
+<div id="customModal">
+  <div>
+    <h3 id="modalTitle">Create Story</h3>
+    <p id="modalSub" style="color:#666; font-size:13px; margin:5px 0 12px;">Type below</p>
+    <input id="modalInput" placeholder="Write here..." style="width:100%; padding:13px; border:1.5px solid #ddd; border-radius:10px; font-size:15px; outline:none;">
+    <div class="upload-btns" id="storyUploadBtns" style="display:none;">
+      <button onclick="document.getElementById('storyPhotoInput').click()">📷 Photo</button>
+      <button onclick="document.getElementById('storyVideoInput').click()">🎥 Video</button>
+    </div>
+    <div id="storyPreview"></div>
+    <input type="file" id="storyPhotoInput" accept="image/*" onchange="previewStoryMedia(event,'photo')">
+    <input type="file" id="storyVideoInput" accept="video/*" onchange="previewStoryMedia(event,'video')">
+    <div style="display:flex; gap:8px; margin-top:12px;">
+      <button onclick="closeModal()" style="flex:1; padding:12px; border:none; border-radius:10px; background:#E4E6EB; font-weight:700;">Cancel</button>
+      <button onclick="confirmModal()" style="flex:1; padding:12px; border:none; border-radius:10px; background:#1877F2; color:#fff; font-weight:700;">Post ✅</button>
+    </div>
+  </div>
+</div>
+
+<!-- SHARE MENU -->
+<div id="shareModal" style="position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:550; display:none; align-items:flex-end; justify-content:center;" onclick="if(event.target.id==='shareModal')closeShare()">
+  <div style="background:#fff; width:100%; max-width:500px; border-radius:20px 20px 0 0; padding:20px; padding-bottom:28px;">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h3>Share this post</h3>
+      <button onclick="closeShare()" style="width:32px; height:32px; border-radius:50%; border:none; background:#F0F2F5;">✕</button>
+    </div>
+    <p id="sharePreview" style="color:#666; font-size:13px; margin:8px 0 14px; line-height:18px;"></p>
+    <b style="font-size:13px;">Share to friends in Let's Chat:</b>
+    <div id="shareFriendsList" style="display:flex; gap:10px; overflow-x:auto; padding:10px 2px;"></div>
+    <div style="display:flex; gap:12px; overflow-x:auto; padding-bottom:6px; text-align:center;">
+      <div onclick="shareTo('whatsapp')" style="min-width:64px; cursor:pointer;"><div style="width:56px; height:56px; border-radius:50%; background:#25D366; display:flex; align-items:center; justify-content:center; font-size:26px; margin:0 auto;">💬</div><div style="font-size:11px; margin-top:6px;">WhatsApp</div></div>
+      <div onclick="shareTo('facebook')" style="min-width:64px; cursor:pointer;"><div style="width:56px; height:56px; border-radius:50%; background:#1877F2; display:flex; align-items:center; justify-content:center; font-size:26px; margin:0 auto; color:#fff; font-weight:900;">f</div><div style="font-size:11px; margin-top:6px;">Facebook</div></div>
+      <div onclick="shareTo('messenger')" style="min-width:64px; cursor:pointer;"><div style="width:56px; height:56px; border-radius:50%; background:#0084FF; display:flex; align-items:center; justify-content:center; font-size:26px; margin:0 auto;">💬</div><div style="font-size:11px; margin-top:6px;">Messenger</div></div>
+      <div onclick="shareTo('tiktok')" style="min-width:64px; cursor:pointer;"><div style="width:56px; height:56px; border-radius:50%; background:#000; display:flex; align-items:center; justify-content:center; font-size:26px; margin:0 auto;">🎵</div><div style="font-size:11px; margin-top:6px;">TikTok</div></div>
+      <div onclick="shareTo('sms')" style="min-width:64px; cursor:pointer;"><div style="width:56px; height:56px; border-radius:50%; background:#E4E6EB; display:flex; align-items:center; justify-content:center; font-size:26px; margin:0 auto;">💌</div><div style="font-size:11px; margin-top:6px;">SMS</div></div>
+      <div onclick="shareTo('copy')" style="min-width:64px; cursor:pointer;"><div style="width:56px; height:56px; border-radius:50%; background:#F0F2F5; display:flex; align-items:center; justify-content:center; font-size:26px; margin:0 auto;">🔗</div><div style="font-size:11px; margin-top:6px;">Copy Link</div></div>
+    </div>
+    <button onclick="shareTo('system')" style="width:100%; padding:13px; border:none; border-radius:12px; background:#1877F2; color:#fff; font-weight:700; margin-top:14px;">📤 More Apps... (Phone Share Menu)</button>
+    <button onclick="shareTo('repost')" style="width:100%; padding:13px; border:none; border-radius:12px; background:#E7F0FE; color:#1877F2; font-weight:700; margin-top:8px;">🔁 Repost in Let's Chat</button>
+  </div>
+</div>
+
+<!-- DRAWER -->
+<div id="drawer">
+  <div style="display:flex; justify-content:space-between; align-items:center;">
+    <h2>Menu</h2>
+    <button onclick="closeAll()" style="width:36px; height:36px; border-radius:50%; border:none; background:#F0F2F5;">✕</button>
+  </div>
+  <button class="menu-item" onclick="showView('profile'); closeAll()"><span class="icon avatar" id="menuAvatar">M</span><span class="name" id="menuName">My Profile</span></button>
+  <button class="menu-item" onclick="showView('dashboard'); closeAll()"><span class="icon">📊</span><span class="name">Dashboard</span></button>
+  <button class="menu-item" onclick="showView('reels'); closeAll()"><span class="icon">🎬</span><span class="name">Reels</span></button>
+  <button class="menu-item" onclick="showView('groups'); closeAll()"><span class="icon">👥</span><span class="name">Group Chats</span></button>
+  <button class="menu-item" onclick="showView('friends'); closeAll()"><span class="icon">👥</span><span class="name">Friends</span></button>
+  <button class="menu-item" onclick="showView('watch'); closeAll()"><span class="icon">📺</span><span class="name">Watch Videos</span></button>
+  <button class="menu-item" onclick="showView('notifs'); closeAll()"><span class="icon">🔔</span><span class="name">Notifications</span></button>
+  <button class="menu-item" onclick="openSheet('Groups')"><span class="icon">👨‍👩‍👧</span><span class="name">Groups</span></button>
+  <button class="menu-item" onclick="showView('market'); closeAll()"><span class="icon">🏪</span><span class="name">Marketplace</span></button>
+  <button class="menu-item" onclick="openSheet('Saved')"><span class="icon">🔖</span><span class="name">Saved</span></button>
+  <button class="menu-item" onclick="openSheet('Settings')"><span class="icon">⚙️</span><span class="name">Settings</span></button>
+  <hr style="margin:12px 0; border:none; border-top:1px solid #EEE;">
+  <button class="menu-item" onclick="logout()" style="color:red;"><span class="icon" style="background:#FDECEF;">🚪</span><span class="name">Log Out</span></button>
+</div>
+
+<div id="sheet">
+  <div style="display:flex; justify-content:space-between; align-items:center;">
+    <h3 id="sheetTitle">Settings</h3>
+    <button onclick="closeAll()" style="width:32px; height:32px; border-radius:50%; border:none; background:#F0F2F5;">✕</button>
+  </div>
+  <div id="sheetContent"></div>
+</div>
+
+<!-- LOGIN - FIREBASE AUTH -->
+<div id="loginPage">
+  <div class="login-hero">
+    <div class="logo-mark"><span>💬</span></div>
+    <h1>let's chat</h1>
+    <p>Connect with friends in South Sudan<br>and around the world.<br><small style="color:#1877F2; font-weight:700;">☁️ Powered by Firebase — Real Login</small></p>
+  </div>
+  <div class="login-card">
+    <input id="fullName" placeholder="Full name (for new account)">
+    <input id="loginEmail" placeholder="Email address">
+    <input id="loginPass" type="password" placeholder="Password">
+    <button class="btn btn-blue" onclick="login()">Log in</button>
+    <p style="font-size:12px; color:#666; text-align:center; margin:8px 0;">New here? Enter name + email + password and tap Log in — Firebase will create your account. Same login works on any phone.</p>
+    <hr style="border:none; border-top:1px solid #EEE; margin:14px 0;">
+    <button class="btn btn-green" onclick="login()">Create new account</button>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="mainApp" style="display:none;">
+  <div class="topbar">
+    <div class="brand" onclick="showView('home')"><div class="brand-mark">💬</div><div><b>let's chat</b><small>SOUTH SUDAN • FIREBASE ☁️</small></div></div>
+    <div style="display:flex; gap:5px;">
+      <button class="icon-btn" onclick="openSheet('Search')">🔍</button>
+      <button class="icon-btn" onclick="showView('notifs')">🔔<span class="badge" id="topNotifBadge">3</span></button>
+      <button class="icon-btn" onclick="openMenu()">☰</button>
+      <button class="avatar" id="topAvatar" onclick="showView('profile')">M</button>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="view-dashboard" class="view">
+    <div class="feed">
+      <div class="card" style="background:linear-gradient(135deg,#1877F2,#00C853); color:#fff;">
+        <h2 id="dashHello" style="font-size:22px;">Hello, My Friend 👋</h2>
+        <p style="opacity:.9; font-size:13px; margin-top:4px;">Welcome back to Let's Chat — Juba, South Sudan 🇸🇸 • Firebase ☁️</p>
+        <div style="display:flex; gap:8px; margin-top:14px;">
+          <button onclick="showView('home')" style="flex:1; padding:11px; border:none; border-radius:10px; background:#fff; color:#1877F2; font-weight:800;">+ New Post</button>
+          <button onclick="showView('reels')" style="flex:1; padding:11px; border:none; border-radius:10px; background:rgba(255,255,255,.25); color:#fff; font-weight:800;">🎬 Reels</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>📊 Your Dashboard</h3>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; text-align:center;">
+          <div onclick="showView('friends')" style="background:#E7F0FE; padding:14px; border-radius:12px; cursor:pointer;"><div style="font-size:24px;">👥</div><b id="dashFriends" style="font-size:20px;">0</b><div style="font-size:12px; color:#666;">Friends</div></div>
+          <div onclick="showView('home')" style="background:#E8F5E9; padding:14px; border-radius:12px; cursor:pointer;"><div style="font-size:24px;">📝</div><b id="dashPosts" style="font-size:20px;">0</b><div style="font-size:12px; color:#666;">Posts</div></div>
+          <div onclick="showView('reels')" style="background:#F3E5F5; padding:14px; border-radius:12px; cursor:pointer;"><div style="font-size:24px;">🎬</div><b id="dashVideos" style="font-size:20px;">0</b><div style="font-size:12px; color:#666;">Videos / Reels</div></div>
+          <div onclick="showView('notifs')" style="background:#FFF3E0; padding:14px; border-radius:12px; cursor:pointer;"><div style="font-size:24px;">🔔</div><b id="dashNotifs" style="font-size:20px;">0</b><div style="font-size:12px; color:#666;">Notifications</div></div>
+        </div>
+        <div style="background:#FFF8E1; padding:12px; border-radius:12px; margin-top:10px; text-align:center;"><div style="font-size:13px; color:#666;">You are following</div><b id="dashFollowing" style="font-size:20px;">0 people</b></div>
+      </div>
+      <div class="card">
+        <h3>⚡ Quick Actions</h3>
+        <div style="display:flex; flex-direction:column; gap:8px; margin-top:10px;">
+          <button class="menu-item" onclick="createStory()"><span class="icon">📸</span><span class="name">Create Story</span><span>›</span></button>
+          <button class="menu-item" onclick="showView('reels')"><span class="icon">🎬</span><span class="name">Watch Reels</span><span>›</span></button>
+          <button class="menu-item" onclick="showView('groups')"><span class="icon">👥</span><span class="name">Group Chats</span><span>›</span></button>
+          <button class="menu-item" onclick="showView('friends')"><span class="icon">👥</span><span class="name">Find Friends</span><span>›</span></button>
+          <button class="menu-item" onclick="showView('market')"><span class="icon">🏪</span><span class="name">Marketplace — Juba</span><span>›</span></button>
+          <button class="menu-item" onclick="showView('profile')"><span class="icon">👤</span><span class="name">Edit Profile</span><span>›</span></button>
+        </div>
+      </div>
+      <div class="card"><h3>🔔 Latest Notifications</h3><div id="dashNotifsList"></div><button class="btn btn-blue" style="margin-top:10px;" onclick="showView('notifs')">View All Notifications →</button></div>
+      <div class="card"><h3>👥 Friend Requests</h3><div id="dashRequests"></div></div>
+    </div>
+  </div>
+
+  <!-- HOME -->
+  <div id="view-home" class="view active">
+    <div class="feed">
+      <div class="card">
+        <div class="stories" id="storiesRow">
+          <div class="story s1" onclick="createStory()"><div style="position:absolute; top:8px; left:8px; width:32px; height:32px; border-radius:50%; background:#fff; display:flex; align-items:center; justify-content:center; font-weight:900; color:#1877F2; z-index:2;">+</div><div class="big" style="top:44px;">📸</div><div class="label">Create<br>story</div></div>
+          <div class="story s2" onclick="viewStory('Mary','','🌸','Beautiful day in Juba!')"><div class="s-avatar">M</div><div class="big">🌸</div><div class="label">Mary<br>Story</div></div>
+          <div class="story s3" onclick="viewStory('Ambahsond','','🎵','Juba vibes!')"><div class="s-avatar">A</div><div class="big">🎵</div><div class="label">Ambahsond<br>Story</div></div>
+          <div class="story s4" onclick="viewStory('Juba','','🌅','Sunset over the Nile')"><div class="s-avatar">J</div><div class="big">🌅</div><div class="label">Juba<br>Story</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="post-box"><div class="avatar" id="postAvatar">M</div><input id="postInput" placeholder="What's on your mind? (Saved to Firebase ☁️)"></div>
+        <div id="postPreview"></div>
+        <div class="post-actions"><span onclick="document.getElementById('postPhoto').click()">📷 Photo</span><span onclick="document.getElementById('postVideo').click()">🎥 Video</span><span onclick="addFeeling()">😊 Feeling</span><span style="color:#1877F2;" onclick="addPost()">Post →</span></div>
+        <input type="file" id="postPhoto" accept="image/*" onchange="previewPostMedia(event,'photo')">
+        <input type="file" id="postVideo" accept="video/*" onchange="previewPostMedia(event,'video')">
+      </div>
+      <div id="feedPosts"></div>
+    </div>
+  </div>
+
+  <!-- REELS -->
+  <div id="view-reels" class="view">
+    <div class="feed">
+      <div class="card">
+        <h3>🎬 Reels — Short Videos</h3>
+        <p style="color:#666; font-size:13px; margin:6px 0 10px;">Upload a short video. Scroll to watch like TikTok. Saved to Firebase ☁️</p>
+        <input class="profile-input" id="reelText" placeholder="Caption for your reel...">
+        <div style="display:flex; gap:8px;"><button class="btn btn-blue" style="flex:1;" onclick="document.getElementById('reelInput').click()">🎬 Choose Reel</button><button class="btn btn-green" style="flex:1;" onclick="uploadReel()">⬆️ Post Reel</button></div>
+        <input type="file" id="reelInput" accept="video/*" onchange="previewReel(event)">
+        <div id="reelPreview"></div>
+      </div>
+      <div id="reelsList"></div>
+    </div>
+  </div>
+
+  <!-- GROUPS -->
+  <div id="view-groups" class="view">
+    <div class="feed">
+      <div class="card">
+        <h3>👥 Group Chats</h3>
+        <input class="profile-input" id="groupNameInput" placeholder="New group name... e.g. Juba Football">
+        <button class="btn btn-blue" onclick="createGroupChat()">+ Create Group Chat</button>
+        <div id="groupsViewList" style="margin-top:12px;"></div>
+      </div>
+      <div class="card" id="groupChatCard" style="display:none;">
+        <h3 id="groupChatTitle">Group</h3>
+        <div id="groupChatBody" style="max-height:260px; overflow-y:auto; padding:8px 0;"></div>
+        <div class="chat-input"><input id="groupChatInput" placeholder="Message to group..." onkeydown="if(event.key==='Enter')sendGroupMsg()"><button onclick="sendGroupMsg()">Send</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROFILE -->
+  <div id="view-profile" class="view">
+    <div class="feed">
+      <div class="card" style="text-align:center; padding:20px;">
+        <div class="avatar big" id="profileAvatarBig" style="margin:0 auto;">A</div><br>
+        <button class="small-btn" style="margin:10px 0;" onclick="document.getElementById('photoUpload2').click()">📷 Change Photo</button>
+        <input type="file" id="photoUpload2" accept="image/*" onchange="changePhoto(event)">
+        <input class="profile-input" id="editName2" value="">
+        <input class="profile-input" id="editBio2" value="">
+        <button class="btn btn-blue" onclick="saveProfile2()">Save Profile ✅ (Firebase)</button>
+        <p style="margin-top:10px; color:#666;" id="profileStats"></p>
+        <p style="margin-top:6px; color:#1877F2; font-weight:700;" id="profileFollowing"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- FRIENDS -->
+  <div id="view-friends" class="view">
+    <div class="feed">
+      <div class="card"><h3>Friends</h3><div id="friendsViewList"></div><button class="btn btn-blue" style="margin-top:12px;" onclick="createGroup()">+ Create Group</button></div>
+    </div>
+  </div>
+
+  <!-- WATCH -->
+  <div id="view-watch" class="view">
+    <div class="feed">
+      <div class="card">
+        <h3>📺 Watch — Videos</h3>
+        <p style="color:#666; font-size:13px; margin:6px 0 10px;">Upload video directly from here. Tap ❤️ to like a video.</p>
+        <input class="profile-input" id="watchVideoText" placeholder="Say something about your video...">
+        <div style="display:flex; gap:8px;"><button class="btn btn-blue" style="flex:1;" onclick="document.getElementById('watchVideoInput').click()">🎥 Choose Video</button><button class="btn btn-green" style="flex:1;" onclick="uploadWatchVideo()">⬆️ Upload Video</button></div>
+        <input type="file" id="watchVideoInput" accept="video/*" onchange="previewWatchVideo(event)">
+        <div id="watchPreview"></div>
+        <div id="watchList" style="margin-top:14px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHATS -->
+  <div id="view-chats" class="view">
+    <div class="feed">
+      <div class="card"><h3>Chats</h3><div id="chatsViewList"></div><p style="font-size:12px; color:#666; margin-top:8px;">Tip: Tap Voice / Video in a chat to open Call Screen.</p></div>
+    </div>
+  </div>
+
+  <!-- NOTIFS -->
+  <div id="view-notifs" class="view">
+    <div class="feed">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center;"><h3>🔔 Notifications</h3><button onclick="markAllRead()" style="border:none; background:#E7F0FE; color:#1877F2; padding:7px 11px; border-radius:18px; font-weight:700; font-size:12px;">Mark all read</button></div>
+        <div id="notifsViewList"></div>
+        <button class="btn btn-gray" style="margin-top:10px;" onclick="clearNotifs()">Clear All</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MARKETPLACE -->
+  <div id="view-market" class="view">
+    <div class="feed">
+      <div class="card">
+        <h3>Marketplace — Juba</h3>
+        <input class="profile-input" id="marketTitle" placeholder="What are you selling?">
+        <input class="profile-input" id="marketPrice" placeholder="Price in SSP">
+        <button class="btn btn-blue" style="margin-bottom:8px;" onclick="document.getElementById('marketPhotoInput').click()">📷 Add Photo of Item</button>
+        <input type="file" id="marketPhotoInput" accept="image/*" onchange="previewMarketPhoto(event)">
+        <div id="marketPreview"></div>
+        <button class="btn btn-green" style="margin-top:8px;" onclick="addMarketItem()">+ Post Item</button>
+        <div id="marketList" style="margin-top:12px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <div class="bottom-nav">
+    <button id="nav-dashboard" onclick="showView('dashboard',this)"><span class="ic">📊</span>Dashboard</button>
+    <button id="nav-home" class="active" onclick="showView('home',this)"><span class="ic">🏠</span>Home</button>
+    <button id="nav-reels" onclick="showView('reels',this)"><span class="ic">🎬</span>Reels</button>
+    <button id="nav-watch" onclick="showView('watch',this)"><span class="ic">📺</span>Watch</button>
+    <button id="nav-chats" onclick="showView('chats',this)"><span class="ic">💬</span>Chats<span class="badge" id="chatBadge">3</span></button>
+    <button id="nav-notifs" onclick="showView('notifs',this)"><span class="ic">🔔</span>Alerts<span class="badge" id="notifBadge">3</span></button>
+    <button onclick="openMenu()"><span class="ic">☰</span>Menu</button>
+  </div>
+</div>
+
+<!-- CHAT BOX -->
+<div id="chatBox">
+  <div class="chat-head"><b id="chatWith">Chat</b><button onclick="closeChat()" style="background:none; border:none; color:#fff; font-size:17px;">✕</button></div>
+  <div class="call-bar"><button onclick="startCall('Voice')">📞 Voice</button><button onclick="startCall('Video')">📹 Video</button></div>
+  <div class="chat-body" id="chatBody"></div>
+  <div class="chat-input"><input id="chatInput" placeholder="Type a message..." onkeydown="if(event.key==='Enter')sendChat()"><button onclick="sendChat()">Send</button></div>
+</div>
+<script>
+// ===== FIREBASE - YOUR OLD PROJECT =====
+const firebaseConfig = {
+  apiKey: "AIzaSyBz9Ew4z51bNtJ3NpnHxxK9JCP-_1zqNdM",
+  authDomain: "let-s-chat-a1c00.firebaseapp.com",
+  projectId: "let-s-chat-a1c00",
+  storageBucket: "let-s-chat-a1c00.firebasestorage.app",
+  messagingSenderId: "518195936577",
+  appId: "1:518195936577:web:8b5436cd8fa5ee3817f5c0",
+  measurementId: "G-H97HDW2K6S"
+};
+let FB = null, auth = null, db = null, storage = null;
+try {
+  firebase.initializeApp(firebaseConfig);
+  auth = firebase.auth();
+  db = firebase.firestore();
+  storage = firebase.storage();
+  FB = true;
+  console.log('Firebase connected ✅');
+} catch(e) { console.log('Firebase offline, using local mode'); }
+
+setTimeout(() => { document.getElementById('splash').classList.add('hide'); }, 600);
+
+// ===== DATA =====
+let myName = localStorage.getItem('lc_name') || 'My Friend';
+let myBio = localStorage.getItem('lc_bio') || 'Juba, South Sudan 🇸🇸';
+let myPhoto = localStorage.getItem('lc_photo') || '';
+let dark = localStorage.getItem('lc_dark') === '1';
+let savedPosts = JSON.parse(localStorage.getItem('lc_saved') || '[]');
+let following = JSON.parse(localStorage.getItem('lc_following') || '[]');
+let users = JSON.parse(localStorage.getItem('lc_users') || '{}');
+let currentUserEmail = localStorage.getItem('lc_current') || '';
+let groupChats = JSON.parse(localStorage.getItem('lc_groupChats') || '[{"name":"Juba Football ⚽","msgs":[{"n":"Mary","t":"Game on Saturday?"}]},{"name":"South Sudan Group 🇸🇸","msgs":[{"n":"John","t":"Welcome everyone!"}]}]');
+let currentGroup = '';
+let marketPhoto = '';
+let reelVideoData = '';
+let callTimerInt = null, callSeconds = 0, isMuted = false;
+
+let defaultPosts = [
+  { id: 1001, name: 'South Sudan News 🇸🇸', color: '#00C853', text: "Welcome to Let's Chat! Made in South Sudan 🇸🇸", art: '🇸🇸<br>SOUTH SUDAN', artBg: 'linear-gradient(135deg,#1877F2,#00C853)', time: 'Juba • 2 hrs', likes: 124, liked: false, comments: [{ n: 'Mary', t: 'Welcome! ❤️' },{ n: 'John', t: 'Proud of SSD 🇸🇸' }], mine: false },
+  { id: 1002, name: 'Mary A.', color: '#E91E63', text: 'Beautiful day in Juba today! Who wants to meet for tea? ☕', art: '☕<br>TEA TIME<br>IN JUBA', artBg: 'linear-gradient(135deg,#FF9800,#E91E63)', time: 'Juba • 1 hr', likes: 45, liked: false, comments: [{ n: 'Ambahsond', t: 'I am coming!' }], mine: false }
+];
+let myPosts = JSON.parse(localStorage.getItem('lc_posts') || '[]');
+if (!localStorage.getItem('lc_posts_init')) { myPosts = [...myPosts, ...defaultPosts]; localStorage.setItem('lc_posts_init','1'); }
+let chats = JSON.parse(localStorage.getItem('lc_chats') || '{}');
+let friends = JSON.parse(localStorage.getItem('lc_friends') || '["Mary A.","John - Juba"]');
+let requests = ['David - Wau', 'Sarah - Malakal'];
+let groups = JSON.parse(localStorage.getItem('lc_groups') || '[]');
+let marketItems = JSON.parse(localStorage.getItem('lc_market') || '[{"title":"iPhone 12 - Juba","price":"450,000 SSP","photo":""}]');
+let notifs = JSON.parse(localStorage.getItem('lc_notifs') || '[{"t":"Mary liked your post","time":"2 min ago","read":false},{"t":"Ambahsond commented: Nice!","time":"10 min ago","read":false},{"t":"John sent friend request","time":"1 hr ago","read":false}]');
+let currentChat = 'Mary A.';
+let postMedia = '', postMediaType = '', feeling = '', storyMedia = '', storyMediaType = '', shareIdx = 0, shareText = '', watchVideoData = '';
+
+function save() {
+  try {
+    localStorage.setItem('lc_name', myName); localStorage.setItem('lc_bio', myBio); localStorage.setItem('lc_photo', myPhoto);
+    localStorage.setItem('lc_dark', dark ? '1':'0'); localStorage.setItem('lc_posts', JSON.stringify(myPosts));
+    localStorage.setItem('lc_chats', JSON.stringify(chats)); localStorage.setItem('lc_friends', JSON.stringify(friends));
+    localStorage.setItem('lc_groups', JSON.stringify(groups)); localStorage.setItem('lc_notifs', JSON.stringify(notifs));
+    localStorage.setItem('lc_saved', JSON.stringify(savedPosts)); localStorage.setItem('lc_market', JSON.stringify(marketItems));
+    localStorage.setItem('lc_following', JSON.stringify(following)); localStorage.setItem('lc_users', JSON.stringify(users));
+    localStorage.setItem('lc_groupChats', JSON.stringify(groupChats));
+    if (currentUserEmail && users[currentUserEmail]) { users[currentUserEmail].name=myName; users[currentUserEmail].bio=myBio; users[currentUserEmail].photo=myPhoto; localStorage.setItem('lc_users', JSON.stringify(users)); }
+  } catch(e){}
+}
+function toast(m){ let t=document.getElementById('toast'); t.textContent=m; t.style.display='block'; setTimeout(()=>t.style.display='none',2000); }
+
+// ===== FIREBASE SYNC =====
+async function syncPostToFirebase(post){
+  if(!db) return;
+  try{ await db.collection('posts').doc(String(post.id)).set({ ...post, createdAt: firebase.firestore.FieldValue.serverTimestamp() }); }catch(e){ console.log('FB post sync fail',e); }
+}
+async function loadPostsFromFirebase(){
+  if(!db) return;
+  try{
+    let snap = await db.collection('posts').orderBy('createdAt','desc').limit(30).get();
+    if(!snap.empty){
+      let fbPosts = [];
+      snap.forEach(d=>{ let p=d.data(); delete p.createdAt; fbPosts.push(p); });
+      let ids = new Set(myPosts.map(p=>p.id));
+      fbPosts.forEach(p=>{ if(!ids.has(p.id)) myPosts.unshift(p); });
+      save(); renderPosts(); renderReels(); renderWatch();
+      let st=document.getElementById('firebaseStatus'); if(st) st.textContent='☁️ Connected to Firebase — posts shared with friends';
+    }
+  }catch(e){ console.log('FB load fail',e); }
+}
+function openMenu(){ closeAll(); document.getElementById('drawer').classList.add('open'); document.getElementById('overlay').classList.add('show'); }
+function closeAll(){ document.getElementById('drawer').classList.remove('open'); document.getElementById('overlay').classList.remove('show'); document.getElementById('sheet').classList.remove('show'); }
+function setAvatars(){ let f=myName.charAt(0).toUpperCase(); let html=myPhoto?'<img src="'+myPhoto+'">':f; ['menuAvatar','topAvatar','postAvatar'].forEach(id=>{ document.getElementById(id).innerHTML=html; }); document.getElementById('menuName').textContent=myName; if(dark) document.body.classList.add('dark'); }
+
+// ===== REAL LOGIN WITH FIREBASE AUTH =====
+async function login(){
+  let n=document.getElementById('fullName').value.trim();
+  let email=document.getElementById('loginEmail').value.trim().toLowerCase();
+  let pass=document.getElementById('loginPass').value.trim();
+  if(!email||!pass) return toast('Enter email + password');
+  if(!email.includes('@')) return toast('Enter a valid email');
+  if(auth){
+    try{
+      let cred;
+      try{ cred = await auth.createUserWithEmailAndPassword(email, pass); toast('Account created in Firebase ✅'); }
+      catch(e){ if(e.code==='auth/email-already-in-use'){ cred = await auth.signInWithEmailAndPassword(email, pass); toast('Welcome back, logged in with Firebase ✅'); } else throw e; }
+      myName = n || email.split('@')[0];
+      currentUserEmail = email;
+      users[email]={ name:myName, pass:pass, bio:myBio, photo:myPhoto };
+      localStorage.setItem('lc_current', email);
+      try{ await db.collection('users').doc(cred.user.uid).set({ name:myName, email:email, bio:myBio, photo:myPhoto }, {merge:true}); }catch(e){}
+      save(); setAvatars();
+      document.getElementById('loginPage').style.display='none'; document.getElementById('mainApp').style.display='block';
+      renderAll(); loadPostsFromFirebase();
+      return;
+    }catch(e){ console.log('Firebase login fail, using local', e.message); toast('Firebase: '+e.message+' — using local login'); }
+  }
+  if(users[email]){ if(users[email].pass!==pass) return toast('❌ Wrong password'); myName=users[email].name; myBio=users[email].bio||myBio; myPhoto=users[email].photo||myPhoto; currentUserEmail=email; toast('Welcome back, '+myName+'! 👋'); }
+  else{ if(!n) n=email.split('@')[0]; myName=n; users[email]={name:n, pass:pass, bio:myBio, photo:myPhoto}; currentUserEmail=email; toast('Account created! Welcome '+myName+' ✅'); }
+  localStorage.setItem('lc_current', currentUserEmail); save(); setAvatars();
+  document.getElementById('loginPage').style.display='none'; document.getElementById('mainApp').style.display='block'; renderAll();
+}
+async function logout(){ try{ if(auth) await auth.signOut(); }catch(e){} localStorage.removeItem('lc_current'); document.getElementById('mainApp').style.display='none'; document.getElementById('loginPage').style.display='block'; document.getElementById('loginPass').value=''; closeAll(); closeChat(); endCall(true); toast('Logged out.'); }
+
+function showView(v, btn){
+  document.querySelectorAll('.view').forEach(x=>x.classList.remove('active')); document.getElementById('view-'+v).classList.add('active');
+  document.querySelectorAll('.bottom-nav button').forEach(b=>b.classList.remove('active')); if(btn) btn.classList.add('active'); else document.getElementById('nav-'+v)?.classList.add('active');
+  window.scrollTo({top:0});
+  if(v==='dashboard') renderDashboard(); if(v==='friends') renderFriends(); if(v==='chats') renderChatsView(); if(v==='notifs') renderNotifsView(); if(v==='market') renderMarket(); if(v==='watch') renderWatch(); if(v==='reels') renderReels(); if(v==='groups') renderGroupChats();
+  if(v==='profile'){ document.getElementById('editName2').value=myName; document.getElementById('editBio2').value=myBio; document.getElementById('profileAvatarBig').innerHTML=myPhoto?'<img src="'+myPhoto+'">':myName.charAt(0); document.getElementById('profileStats').textContent=friends.length+' Friends • '+myPosts.length+' Posts • '+myBio; document.getElementById('profileFollowing').textContent='Following: '+following.length+' people'; }
+  closeAll();
+}
+function renderDashboard(){
+  document.getElementById('dashHello').textContent='Hello, '+myName+' 👋'; document.getElementById('dashFriends').textContent=friends.length; document.getElementById('dashPosts').textContent=myPosts.length; document.getElementById('dashVideos').textContent=myPosts.filter(p=>p.video).length; document.getElementById('dashNotifs').textContent=notifs.filter(n=>!n.read).length; document.getElementById('dashFollowing').textContent=following.length+' people';
+  let nList=document.getElementById('dashNotifsList'); if(nList){ nList.innerHTML=notifs.slice(0,3).map(n=>'<div class="sheet-item"><div class="avatar">🔔</div><div class="info"><b>'+n.t+'</b><br><small>'+n.time+'</small></div></div>').join('')||'<p style="color:#666; padding:8px 0;">No notifications yet.</p>'; }
+  let rList=document.getElementById('dashRequests'); if(rList){ rList.innerHTML=requests.length?requests.map((r,i)=>'<div class="sheet-item"><div class="avatar">'+r.charAt(0)+'</div><div class="info"><b>'+r+'</b></div><button class="small-btn" onclick="acceptFriend('+i+'); renderDashboard()">Accept</button></div>').join(''):'<p style="color:#666; padding:8px 0;">No new requests.</p>'; }
+}
+async function toggleFollow(name){
+  if(name===myName) return toast('This is your own post');
+  if(following.includes(name)){ following=following.filter(f=>f!==name); toast('Unfollowed '+name); }
+  else{ following.push(name); addNotif('You followed '+name+' ✅'); addNotif(name+' will see you followed them — Firebase ✅'); toast('Following '+name+' ✅');
+    if(db && auth && auth.currentUser){ try{ await db.collection('follows').add({ follower:myName, following:name, email:currentUserEmail, time: firebase.firestore.FieldValue.serverTimestamp() }); }catch(e){} }
+  }
+  save(); renderPosts(); renderDashboard();
+}
+function startCall(type){ document.getElementById('callName').textContent=currentChat+' — '+type; document.getElementById('callAvatar').textContent=currentChat.charAt(0); document.getElementById('callStatus').textContent=type+' Calling...'; document.getElementById('callTimer').textContent='00:00'; document.getElementById('callScreen').style.display='flex'; callSeconds=0; isMuted=false; document.getElementById('muteBtn').textContent='🎤'; clearInterval(callTimerInt); callTimerInt=setInterval(()=>{ callSeconds++; let m=String(Math.floor(callSeconds/60)).padStart(2,'0'); let s=String(callSeconds%60).padStart(2,'0'); document.getElementById('callTimer').textContent=m+':'+s; if(callSeconds===3) document.getElementById('callStatus').textContent='Connected ✅ — '+type; },1000); }
+function toggleMute(){ isMuted=!isMuted; document.getElementById('muteBtn').textContent=isMuted?'🔇':'🎤'; toast(isMuted?'Muted 🔇':'Unmuted 🎤'); }
+function toggleSpeaker(){ toast('Speaker toggled 🔊'); }
+function endCall(silent){ clearInterval(callTimerInt); document.getElementById('callScreen').style.display='none'; if(!silent){ addNotif('Call with '+currentChat+' ended 📞 ('+document.getElementById('callTimer').textContent+')'); toast('Call ended 📞'); } }
+
+let modalCallback=null;
+function askModal(title, sub, placeholder, cb, showUpload){ document.getElementById('modalTitle').textContent=title; document.getElementById('modalSub').textContent=sub; document.getElementById('modalInput').placeholder=placeholder; document.getElementById('modalInput').value=''; document.getElementById('storyUploadBtns').style.display=showUpload?'flex':'none'; document.getElementById('storyPreview').innerHTML=''; storyMedia=''; storyMediaType=''; modalCallback=cb; document.getElementById('customModal').style.display='flex'; setTimeout(()=>document.getElementById('modalInput').focus(),50); }
+function closeModal(){ document.getElementById('customModal').style.display='none'; modalCallback=null; }
+function confirmModal(){ let v=document.getElementById('modalInput').value.trim(); document.getElementById('customModal').style.display='none'; if(modalCallback) modalCallback(v); modalCallback=null; }
+document.getElementById('customModal').addEventListener('click', e=>{ if(e.target.id==='customModal') closeModal(); });
+
+function previewStoryMedia(e,type){ let f=e.target.files[0]; if(!f) return; let r=new FileReader(); r.onload=()=>{ storyMedia=r.result; storyMediaType=type; if(type==='photo') document.getElementById('storyPreview').innerHTML='<img src="'+storyMedia+'" style="width:100%; border-radius:10px; margin-top:8px; max-height:180px; object-fit:cover;">'; else document.getElementById('storyPreview').innerHTML='<video src="'+storyMedia+'" controls style="width:100%; border-radius:10px; margin-top:8px; max-height:180px;"></video>'; }; r.readAsDataURL(f); }
+function addFeeling(){ askModal('How are you feeling?','Pick a feeling','e.g. Happy',v=>{ feeling=v||''; },false); }
+function previewPostMedia(e,type){ let f=e.target.files[0]; if(!f) return; let r=new FileReader(); r.onload=()=>{ postMedia=r.result; postMediaType=type; if(type==='photo') document.getElementById('postPreview').innerHTML='<img src="'+postMedia+'" style="width:100%; border-radius:10px; margin-top:10px; max-height:260px; object-fit:cover;">'; else document.getElementById('postPreview').innerHTML='<video src="'+postMedia+'" controls style="width:100%; border-radius:10px; margin-top:10px; max-height:280px;"></video>'; }; r.readAsDataURL(f); }
+function addPost(){
+  let v=document.getElementById('postInput').value.trim(); if(!v&&!postMedia) return toast('Write something or add photo/video');
+  let newPost={ id:Date.now(), name:myName, text:v, photo:postMediaType==='photo'?postMedia:'', video:postMediaType==='video'?postMedia:'', likes:0, liked:false, comments:[], time:'Just now', mine:true };
+  myPosts.unshift(newPost); save(); syncPostToFirebase(newPost);
+  document.getElementById('postInput').value=''; document.getElementById('postPreview').innerHTML=''; postMedia=''; postMediaType='';
+  renderPosts(); renderWatch(); renderReels(); renderDashboard(); addNotif('You posted: '+(v||'a video/photo')); toast('Posted! ✅ — Saved to Firebase ☁️');
+}
+function renderPosts(){
+  document.getElementById('feedPosts').innerHTML=myPosts.map((p,idx)=>{
+    let ch=(p.comments||[]).map((c,ci)=>{ let isMe=c.n===myName; let av=(isMe&&myPhoto)?'<img src="'+myPhoto+'">':c.n.charAt(0); return '<div style="display:flex; gap:8px; margin:8px 0; align-items:flex-start;"><div class="avatar" style="width:30px; height:30px; font-size:12px; flex-shrink:0;">'+av+'</div><div style="background:#F0F2F5; border-radius:14px; padding:8px 12px; flex:1;"><b style="font-size:13px;">'+c.n+'</b><div style="font-size:14px; line-height:19px;">'+c.t+'</div></div>'+(isMe?'<span onclick="deleteComment('+idx+','+ci+')" style="color:#999; cursor:pointer; font-size:14px; padding-top:8px;">✕</span>':'')+'</div>'; }).join('');
+    let media=''; if(p.video) media='<video class="post-video" src="'+p.video+'" controls playsinline preload="none"></video>'; else if(p.photo) media='<img class="post-img" src="'+p.photo+'" loading="lazy">'; else if(p.art) media='<div class="post-art" style="background:'+p.artBg+'">'+p.art+'</div>';
+    let followBtn=''; if(!p.mine){ let isF=following.includes(p.name); followBtn='<button onclick="toggleFollow(\''+p.name+'\')" style="border:none; padding:7px 12px; border-radius:18px; font-weight:700; font-size:12px; background:'+(isF?'#E4E6EB; color:#111':'#1877F2; color:#fff')+';">'+(isF?'✓ Following':'+ Follow')+'</button>'; }
+    return '<div class="card"><div class="post-head"><div class="avatar" style="background:'+(p.color||'#1877F2')+'">'+p.name.charAt(0)+'</div><div style="flex:1;"><b>'+p.name+'</b><br><small style="color:#65676B;">'+(p.time||'Just now')+'</small></div>'+followBtn+(p.mine?'<button onclick="deletePost('+p.id+')" style="border:none; background:none; font-size:17px;">⋮</button>':'')+'</div><div class="post-text">'+(p.text||'')+'</div>'+media+'<div style="font-size:12px; color:#65676B; margin-top:7px;">👍 '+(p.likes||0)+' • '+(p.comments||[]).length+' comments</div><div class="like-row"><button class="'+(p.liked?'liked':'')+'" onclick="likePost('+idx+')">👍 '+(p.liked?'Liked':'Like')+'</button><button onclick="toggleComments(this)">💬 Comment</button><button onclick="sharePost('+idx+')">↗️ Share</button><button onclick="savePost()">🔖 Save</button></div><div class="comment-box" id="cbox-'+idx+'"><div>'+ch+'</div><div class="comment-input"><div class="avatar" style="width:30px; height:30px; font-size:12px;">'+(myPhoto?'<img src="'+myPhoto+'">':myName.charAt(0))+'</div><input id="commentInput-'+idx+'" placeholder="Write a comment..." onkeydown="if(event.key===\'Enter\')addComment('+idx+')"><button onclick="addComment('+idx+')">Send</button></div></div></div>';
+  }).join('');
+  if(window.openComments){ window.openComments.forEach(i=>{ let b=document.getElementById('cbox-'+i); if(b) b.style.display='block'; }); }
+}
+function likePost(idx){ myPosts[idx].liked=!myPosts[idx].liked; myPosts[idx].likes+=(myPosts[idx].liked?1:-1); save(); syncPostToFirebase(myPosts[idx]); renderPosts(); renderWatch(); renderReels(); }
+function toggleComments(b){ let box=b.closest('.card').querySelector('.comment-box'); let isOpen=box.style.display==='block'; box.style.display=isOpen?'none':'block'; let idx=parseInt(box.id.replace('cbox-','')); window.openComments=window.openComments||new Set(); if(isOpen) window.openComments.delete(idx); else{ window.openComments.add(idx); box.querySelector('input').focus(); } }
+function addComment(idx){ let inp=document.getElementById('commentInput-'+idx); let v=inp.value.trim(); if(!v) return toast('Write a comment first'); myPosts[idx].comments=myPosts[idx].comments||[]; myPosts[idx].comments.push({n:myName, t:v}); save(); syncPostToFirebase(myPosts[idx]); window.openComments=window.openComments||new Set(); window.openComments.add(idx); renderPosts(); addNotif('New comment on '+myPosts[idx].name+' post 💬'); toast('Comment posted! ✅'); }
+function deleteComment(pi,ci){ myPosts[pi].comments.splice(ci,1); save(); syncPostToFirebase(myPosts[pi]); window.openComments=window.openComments||new Set(); window.openComments.add(pi); renderPosts(); toast('Comment deleted'); }
+function savePost(){ toast('Saved 🔖'); savedPosts.push('Post '+Date.now()); save(); }
+function deletePost(id){ if(!confirm('Delete this post?')) return; myPosts=myPosts.filter(p=>p.id!==id); save(); if(db){ db.collection('posts').doc(String(id)).delete().catch(()=>{}); } renderPosts(); renderWatch(); renderReels(); renderDashboard(); }
+
+// STOP HERE - DO NOT close script yet
+// Reply "4" for last part
+// ===== SHARE =====
+function sharePost(idx) {
+  shareIdx = idx;
+  let p = myPosts[idx];
+  shareText = (p.text || 'Check this post on Let\'s Chat!') + ' - by ' + p.name;
+  document.getElementById('sharePreview').textContent = '"' + shareText + '"';
+  document.getElementById('shareModal').style.display = 'flex';
+  renderShareFriends();
+}
+function closeShare() { document.getElementById('shareModal').style.display = 'none'; }
+function renderShareFriends() {
+  let el = document.getElementById('shareFriendsList');
+  if (!el) return;
+  if (!friends.length) { el.innerHTML = '<span style="font-size:12px; color:#666;">No friends yet. Add friends first.</span>'; return; }
+  el.innerHTML = friends.map((f) =>
+    '<div onclick="shareToFriend(\'' + f + '\')" style="min-width:62px; text-align:center; cursor:pointer;">' +
+      '<div class="avatar" style="margin:0 auto;">' + f.charAt(0) + '</div>' +
+      '<div style="font-size:11px; margin-top:5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:62px;">' + f.split(' ')[0] + '</div>' +
+      '<div style="font-size:10px; color:#1877F2; font-weight:700;">Send ➤</div>' +
+    '</div>'
+  ).join('');
+}
+function shareToFriend(friendName) {
+  let p = myPosts[shareIdx];
+  let msg = '🔁 ' + myName + ' shared a post with you:\n"' + (p.text || 'Photo/Video') + '" - by ' + p.name;
+  if (!chats[friendName]) chats[friendName] = [];
+  chats[friendName].push({ t: msg, me: false });
+  chats[friendName].push({ t: 'Tap Home to see the full post 👀', me: false });
+  save();
+  closeShare();
+  addNotif('You shared a post to ' + friendName + ' ✅');
+  toast('Shared to ' + friendName + '! ✅');
+  setTimeout(() => openChat(friendName), 300);
+}
+function shareTo(app) {
+  let url = location.href;
+  let text = encodeURIComponent(shareText);
+  if (app === 'whatsapp') { window.open('https://wa.me/?text=' + text + '%20' + encodeURIComponent(url), '_blank'); toast('Opening WhatsApp... 💬'); }
+  else if (app === 'facebook') { window.open('https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(url) + '&quote=' + text, '_blank'); toast('Opening Facebook... 📘'); }
+  else if (app === 'messenger') { window.open('https://www.messenger.com/t/?text=' + text, '_blank'); toast('Opening Messenger... 💬'); }
+  else if (app === 'tiktok') { if (navigator.clipboard) navigator.clipboard.writeText(shareText + ' ' + url); window.open('https://www.tiktok.com/upload', '_blank'); toast('Text copied! Paste it in TikTok 🎵'); }
+  else if (app === 'sms') { window.location.href = 'sms:?body=' + text + '%20' + encodeURIComponent(url); }
+  else if (app === 'copy') { if (navigator.clipboard) navigator.clipboard.writeText(shareText + ' ' + url); toast('Link copied! 🔗'); }
+  else if (app === 'system') {
+    if (navigator.share) { navigator.share({ title: "Let's Chat", text: shareText, url: url }).then(() => toast('Shared! ✅')).catch(() => {}); }
+    else { if (navigator.clipboard) navigator.clipboard.writeText(shareText + ' ' + url); toast('Link copied! Share it anywhere 🔗'); }
+  }
+  else if (app === 'repost') {
+    let p = myPosts[shareIdx];
+    let np = { id: Date.now(), name: myName, text: '🔁 Reposted: ' + (p.text || 'Photo/Video'), photo: p.photo || '', video: p.video || '', art: p.art || '', artBg: p.artBg || '', likes: 0, liked: false, comments: [], time: 'Just now', mine: true };
+    myPosts.unshift(np); save(); syncPostToFirebase(np);
+    renderPosts(); renderReels(); renderDashboard(); closeShare();
+    addNotif('You reposted ' + p.name + ' post 🔁'); toast('Reposted to your feed! 🔁'); return;
+  }
+  closeShare();
+}
+
+// ===== REELS =====
+function previewReel(e) {
+  let f = e.target.files[0]; if (!f) return;
+  let r = new FileReader();
+  r.onload = () => { reelVideoData = r.result; document.getElementById('reelPreview').innerHTML = '<video src="' + reelVideoData + '" controls style="width:100%; border-radius:10px; margin-top:10px; max-height:280px;"></video>'; toast('Reel ready! Tap Post Reel 🎬'); };
+  r.readAsDataURL(f);
+}
+function uploadReel() {
+  if (!reelVideoData) return toast('Tap Choose Reel first 🎬');
+  let txt = document.getElementById('reelText').value.trim();
+  let np = { id: Date.now(), name: myName, text: txt || 'My new reel 🎬', photo: '', video: reelVideoData, likes: 0, liked: false, comments: [], time: 'Just now', mine: true, isReel: true };
+  myPosts.unshift(np); save(); syncPostToFirebase(np);
+  reelVideoData = ''; document.getElementById('reelInput').value = ''; document.getElementById('reelPreview').innerHTML = ''; document.getElementById('reelText').value = '';
+  renderPosts(); renderWatch(); renderReels(); renderDashboard();
+  addNotif('You posted a Reel 🎬'); toast('Reel posted! 🎬 — Firebase ☁️');
+}
+function renderReels() {
+  let vids = myPosts.filter(p => p.video);
+  let el = document.getElementById('reelsList'); if (!el) return;
+  if (!vids.length) { el.innerHTML = '<p style="color:#666; padding:14px; text-align:center;">No reels yet. Upload your first reel above!</p>'; return; }
+  el.innerHTML = vids.map((p) => {
+    let realIdx = myPosts.indexOf(p);
+    let isFollowing = following.includes(p.name);
+    return '<div class="reel-card">' +
+      '<video src="' + p.video + '" controls playsinline preload="none" onclick="this.paused ? this.play() : this.pause()"></video>' +
+      '<div class="reel-side">' +
+        '<button onclick="likePost(' + realIdx + ')" style="background:' + (p.liked ? '#1877F2' : 'rgba(0,0,0,.55)') + ';">❤️</button><span>' + (p.likes || 0) + '</span>' +
+        '<button onclick="toggleCommentsFromWatch(' + realIdx + ')">💬</button><span>' + (p.comments || []).length + '</span>' +
+        '<button onclick="sharePost(' + realIdx + ')">↗️</button><span>Share</span>' +
+        '<button onclick="toggleFollow(\'' + p.name + '\')">👤</button><span>' + (isFollowing ? 'Following' : 'Follow') + '</span>' +
+      '</div>' +
+      '<div class="reel-info"><b>@' + p.name + '</b><br><small>' + (p.text || 'My reel') + ' • ' + (p.time || '') + '</small></div>' +
+    '</div>';
+  }).join('');
+}
+
+// ===== GROUP CHATS =====
+function renderGroupChats() {
+  let el = document.getElementById('groupsViewList'); if (!el) return;
+  el.innerHTML = groupChats.map((g, i) =>
+    '<div class="sheet-item" onclick="openGroupChat(' + i + ')"><div class="avatar">👥</div><div class="info"><b>' + g.name + '</b><br><small>' + (g.msgs.length ? g.msgs[g.msgs.length-1].n + ': ' + g.msgs[g.msgs.length-1].t : 'No messages yet') + '</small></div><span>›</span></div>'
+  ).join('') || '<p style="color:#666;">No groups yet.</p>';
+}
+async function createGroupChat() {
+  let n = document.getElementById('groupNameInput').value.trim(); if (!n) return toast('Enter group name');
+  let ng = { name: n, msgs: [{ n: 'System', t: 'Group created by ' + myName }] };
+  groupChats.unshift(ng); save();
+  if (db) { try { await db.collection('groups').add({ ...ng, createdAt: firebase.firestore.FieldValue.serverTimestamp() }); } catch(e){} }
+  document.getElementById('groupNameInput').value = '';
+  renderGroupChats(); addNotif('You created group: ' + n + ' 👥'); toast('Group created! 👥 — Firebase ☁️');
+}
+function openGroupChat(i) {
+  currentGroup = i;
+  document.getElementById('groupChatCard').style.display = 'block';
+  document.getElementById('groupChatTitle').textContent = '👥 ' + groupChats[i].name;
+  renderGroupChatBody();
+  document.getElementById('groupChatCard').scrollIntoView({ behavior: 'smooth' });
+}
+function renderGroupChatBody() {
+  let b = document.getElementById('groupChatBody'); if (currentGroup === '') return;
+  b.innerHTML = groupChats[currentGroup].msgs.map(m =>
+    '<div class="bubble ' + (m.n === myName ? 'me' : '') + '"><b style="font-size:11px;">' + m.n + '</b><br>' + m.t + '</div>'
+  ).join('');
+  b.scrollTop = b.scrollHeight;
+}
+function sendGroupMsg() {
+  if (currentGroup === '') return toast('Open a group first');
+  let v = document.getElementById('groupChatInput').value.trim(); if (!v) return;
+  groupChats[currentGroup].msgs.push({ n: myName, t: v }); save();
+  renderGroupChatBody(); renderGroupChats();
+  document.getElementById('groupChatInput').value = '';
+}
+
+// ===== WATCH =====
+function previewWatchVideo(e) {
+  let f = e.target.files[0]; if (!f) return;
+  let r = new FileReader();
+  r.onload = () => { watchVideoData = r.result; document.getElementById('watchPreview').innerHTML = '<video src="' + watchVideoData + '" controls style="width:100%; border-radius:10px; margin-top:10px; max-height:280px;"></video>'; toast('Video ready! Tap Upload Video 🎥'); };
+  r.readAsDataURL(f);
+}
+function uploadWatchVideo() {
+  if (!watchVideoData) return toast('Tap Choose Video first 🎥');
+  let txt = document.getElementById('watchVideoText').value.trim();
+  let np = { id: Date.now(), name: myName, text: txt || 'My new video 🎥', photo: '', video: watchVideoData, likes: 0, liked: false, comments: [], time: 'Just now', mine: true };
+  myPosts.unshift(np); save(); syncPostToFirebase(np);
+  watchVideoData = ''; document.getElementById('watchVideoInput').value = ''; document.getElementById('watchPreview').innerHTML = ''; document.getElementById('watchVideoText').value = '';
+  renderPosts(); renderWatch(); renderReels(); renderDashboard();
+  addNotif('You uploaded a video to Watch 🎥'); toast('Video uploaded to Watch! ✅');
+}
+function renderWatch() {
+  let vids = myPosts.filter(p => p.video);
+  let el = document.getElementById('watchList');
+  if (!vids.length) { el.innerHTML = '<p style="color:#666; padding:10px 0;">No videos yet. Tap Choose Video above to upload.</p>'; return; }
+  el.innerHTML = vids.map((p) => {
+    let realIdx = myPosts.indexOf(p);
+    return '<div class="video-card">' +
+      '<video src="' + p.video + '" controls playsinline preload="none"></video>' +
+      '<div class="video-overlay"><b>' + p.name + '</b><br><small>' + (p.text || 'My video') + '</small></div>' +
+      '<div style="position:absolute; top:8px; right:8px; display:flex; flex-direction:column; gap:8px; align-items:center;">' +
+        '<button onclick="likePost(' + realIdx + ')" style="width:46px; height:46px; border-radius:50%; border:none; background:' + (p.liked ? '#1877F2' : 'rgba(0,0,0,.6)') + '; color:#fff; font-size:20px;">❤️</button>' +
+        '<span style="color:#fff; font-size:12px; font-weight:700; text-shadow:0 1px 4px #000;">' + (p.likes || 0) + '</span>' +
+        '<button onclick="sharePost(' + realIdx + ')" style="width:46px; height:46px; border-radius:50%; border:none; background:rgba(0,0,0,.6); color:#fff; font-size:18px;">↗️</button>' +
+        '<button onclick="toggleCommentsFromWatch(' + realIdx + ')" style="width:46px; height:46px; border-radius:50%; border:none; background:rgba(0,0,0,.6); color:#fff; font-size:18px;">💬</button>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+function toggleCommentsFromWatch(idx) {
+  showView('home');
+  setTimeout(() => {
+    let box = document.getElementById('cbox-' + idx);
+    if (box) { box.style.display = 'block'; window.openComments = window.openComments || new Set(); window.openComments.add(idx); box.scrollIntoView({ behavior: 'smooth', block: 'center' }); box.querySelector('input').focus(); }
+  }, 200);
+}
+
+// ===== STORIES =====
+function createStory() {
+  askModal('Create Story', 'Add photo / video + text', 'e.g. Beautiful day in Juba!', t => {
+    let d = document.createElement('div'); d.className = 'story';
+    let inner = '<div class="s-avatar">' + myName.charAt(0) + '</div>';
+    if (storyMediaType === 'photo') inner += '<img src="' + storyMedia + '">';
+    else if (storyMediaType === 'video') inner += '<video src="' + storyMedia + '" muted></video>';
+    else inner += '<div class="big">✨</div>';
+    inner += '<div class="label">' + myName.split(' ')[0] + '<br>Story</div>';
+    d.innerHTML = inner;
+    d.onclick = () => viewStory(myName, storyMedia, storyMediaType, '✨', t || 'My story!');
+    document.getElementById('storiesRow').appendChild(d);
+    toast('Story posted! ✨');
+  }, true);
+}
+function viewStory(n, media, type, emoji, text) {
+  document.getElementById('storyName').textContent = n;
+  document.getElementById('storyText').textContent = text;
+  let m = document.getElementById('storyMedia');
+  if (type === 'photo') m.innerHTML = '<img src="' + media + '">';
+  else if (type === 'video') m.innerHTML = '<video src="' + media + '" controls autoplay style="width:100%"></video>';
+  else m.innerHTML = '<div style="font-size:90px">' + emoji + '</div>';
+  document.getElementById('storyViewer').style.display = 'flex';
+}
+function closeStory() { document.getElementById('storyViewer').style.display = 'none'; }
+function likeStory() { toast('Liked ❤️'); }
+function replyStory() { askModal('Reply', 'Send a reply', 'Write reply...', r => { if (r) toast('Reply sent!'); }, false); }
+
+// ===== FRIENDS =====
+function renderFriends() {
+  let h = '<h4 style="margin:8px 0;">Requests</h4>';
+  requests.forEach((r, i) => { h += '<div class="sheet-item"><div class="avatar">' + r.charAt(0) + '</div><div class="info"><b>' + r + '</b></div><button class="small-btn" onclick="acceptFriend(' + i + ')">Accept</button></div>'; });
+  h += '<h4 style="margin:12px 0 8px;">Your Friends</h4>';
+  friends.forEach(f => {
+    let isFollowing = following.includes(f);
+    h += '<div class="sheet-item"><div class="avatar">' + f.charAt(0) + '</div><div class="info"><b>' + f + '</b></div><button class="small-btn" style="background:' + (isFollowing ? '#E4E6EB; color:#111' : '#1877F2; color:#fff') + '" onclick="toggleFollow(\'' + f + '\'); renderFriends()">' + (isFollowing ? '✓ Following' : '+ Follow') + '</button><button class="small-btn" onclick="openChat(\'' + f + '\')">Message</button></div>';
+  });
+  document.getElementById('friendsViewList').innerHTML = h;
+}
+function acceptFriend(i) {
+  friends.push(requests[i]); let n = requests[i]; requests.splice(i, 1); save(); renderFriends(); renderDashboard();
+  addNotif('You are now friends with ' + n + ' 👥'); toast('Friend added!');
+}
+function createGroup() {
+  askModal('Create Group', 'Group name', 'e.g. Juba Football', n => {
+    if (!n) return; groups.push(n);
+    groupChats.unshift({ name: n, msgs: [{ n: 'System', t: 'Group created by ' + myName }] });
+    save(); renderGroupChats(); toast('Group created!');
+  }, false);
+}
+
+// ===== CHATS =====
+function renderChatsView() {
+  let all = [...friends, 'South Sudan Group 🇸🇸'];
+  document.getElementById('chatsViewList').innerHTML = all.map(n =>
+    '<div class="sheet-item" onclick="openChat(\'' + n + '\')"><div class="avatar">' + n.charAt(0) + '</div><div class="info"><b>' + n + '</b></div><span>›</span></div>'
+  ).join('');
+}
+function openChat(n) {
+  currentChat = n; document.getElementById('chatWith').textContent = n;
+  if (!chats[n]) chats[n] = [{ t: 'Hello! 👋', me: false }];
+  renderChat(); document.getElementById('chatBox').style.display = 'block'; closeAll();
+}
+function renderChat() {
+  let b = document.getElementById('chatBody');
+  b.innerHTML = (chats[currentChat] || []).map(m => '<div class="bubble ' + (m.me ? 'me' : '') + '">' + m.t + '</div>').join('');
+  b.scrollTop = b.scrollHeight;
+}
+function closeChat() { document.getElementById('chatBox').style.display = 'none'; }
+async function sendChat() {
+  let v = document.getElementById('chatInput').value.trim(); if (!v) return;
+  chats[currentChat].push({ t: v, me: true }); save(); renderChat(); document.getElementById('chatInput').value = '';
+  if (db) { try { await db.collection('chats').add({ to: currentChat, from: myName, text: v, time: firebase.firestore.FieldValue.serverTimestamp() }); } catch(e){} }
+}
+
+// ===== NOTIFICATIONS =====
+function renderNotifsView() {
+  let el = document.getElementById('notifsViewList');
+  if (!notifs.length) { el.innerHTML = '<p style="padding:10px; color:#666;">No notifications.</p>'; }
+  else {
+    el.innerHTML = notifs.map((n, i) =>
+      '<div class="notif-item ' + (n.read ? '' : 'unread') + '" onclick="readNotif(' + i + ')">' +
+        '<div class="avatar">🔔</div>' +
+        '<div class="info"><b>' + n.t + '</b><br><small>' + n.time + '</small></div>' +
+        (n.read ? '' : '<span style="width:9px; height:9px; background:#1877F2; border-radius:50%;"></span>') +
+      '</div>'
+    ).join('');
+  }
+  updateNotifBadge();
+}
+function updateNotifBadge() {
+  let u = notifs.filter(n => !n.read).length;
+  ['notifBadge','topNotifBadge'].forEach(id => { let b = document.getElementById(id); if (b) { b.textContent = u || ''; b.style.display = u ? 'flex' : 'none'; } });
+}
+function readNotif(i) { notifs[i].read = true; save(); renderNotifsView(); renderDashboard(); }
+function markAllRead() { notifs.forEach(n => n.read = true); save(); renderNotifsView(); renderDashboard(); }
+function addNotif(t) { notifs.unshift({ t: t, time: 'Just now', read: false }); save(); renderNotifsView(); }
+function clearNotifs() { notifs = []; save(); renderNotifsView(); renderDashboard(); }
+
+// ===== MARKETPLACE WITH PHOTOS =====
+function previewMarketPhoto(e) {
+  let f = e.target.files[0]; if (!f) return;
+  let r = new FileReader();
+  r.onload = () => { marketPhoto = r.result; document.getElementById('marketPreview').innerHTML = '<img src="' + marketPhoto + '" style="width:100%; border-radius:10px; margin-top:8px; max-height:200px; object-fit:cover;">'; };
+  r.readAsDataURL(f);
+}
+function renderMarket() {
+  document.getElementById('marketList').innerHTML = marketItems.map(m =>
+    '<div class="card" style="margin:8px 0;">' +
+      (m.photo ? '<img src="' + m.photo + '" style="width:100%; border-radius:10px; max-height:200px; object-fit:cover; margin-bottom:8px;">' : '') +
+      '<div class="sheet-item" style="border:none; padding:0;"><div class="avatar">🏪</div><div class="info"><b>' + m.title + '</b><br><small>' + m.price + '</small></div><button class="small-btn" onclick="toast(\'Seller contacted! 📞\')">Contact</button></div>' +
+    '</div>'
+  ).join('');
+}
+async function addMarketItem() {
+  let t = document.getElementById('marketTitle').value.trim();
+  let p = document.getElementById('marketPrice').value.trim();
+  if (!t || !p) return toast('Enter title + price');
+  let item = { title: t, price: p + ' SSP', photo: marketPhoto };
+  marketItems.unshift(item); save();
+  if (db) { try { await db.collection('market').add({ ...item, seller: myName, createdAt: firebase.firestore.FieldValue.serverTimestamp() }); } catch(e){} }
+  document.getElementById('marketTitle').value = ''; document.getElementById('marketPrice').value = ''; document.getElementById('marketPreview').innerHTML = ''; marketPhoto = '';
+  renderMarket(); addNotif('You posted item in Marketplace 🏪: ' + t); toast('Posted! 🏪 — Firebase ☁️');
+}
+
+// ===== SHEET / SEARCH / SETTINGS =====
+function openSheet(type) {
+  closeAll();
+  document.getElementById('sheetTitle').textContent = type;
+  let c = document.getElementById('sheetContent');
+  if (type === 'Search') { c.innerHTML = '<input oninput="doSearch(this.value)" placeholder="Search..." style="width:100%; padding:12px; border-radius:20px; border:1px solid #DDD;"><div id="searchResults"></div>'; }
+  else if (type === 'Groups') { c.innerHTML = groups.map(g => '<div class="sheet-item"><div class="avatar">👥</div><div class="info"><b>' + g + '</b></div></div>').join('') + '<button class="btn btn-blue" style="margin-top:10px;" onclick="createGroup()">+ Create Group</button>'; }
+  else if (type === 'Saved') { c.innerHTML = savedPosts.length ? savedPosts.map(s => '<div class="sheet-item">🔖 ' + s + '</div>').join('') : '<p style="padding:10px;">No saved posts.</p>'; }
+  else if (type === 'Settings') {
+    c.innerHTML =
+      '<div class="setting-row"><span>🌙 Dark Mode</span><div class="switch ' + (dark ? 'on' : '') + '" onclick="toggleDark(this)"></div></div>' +
+      '<div class="setting-row"><span>🔔 Notifications</span><div class="switch on" onclick="this.classList.toggle(\'on\')"></div></div>' +
+      '<div class="setting-row"><span>☁️ Firebase</span><b>' + (FB ? 'Connected ✅' : 'Offline') + '</b></div>' +
+      '<div class="setting-row"><span>📍 Location</span><b>Juba, SSD</b></div>' +
+      '<button class="btn btn-blue" style="margin-top:12px;" onclick="toast(\'Saved ✅\')">Save</button>';
+  }
+  document.getElementById('sheet').classList.add('show');
+  document.getElementById('overlay').classList.add('show');
+}
+function doSearch(q) {
+  let el = document.getElementById('searchResults');
+  let all = [...friends, 'Mary A.'];
+  let res = all.filter(x => x.toLowerCase().includes(q.toLowerCase()));
+  el.innerHTML = res.map(r => '<div class="sheet-item" onclick="openChat(\'' + r + '\')"><div class="avatar">' + r.charAt(0) + '</div><div class="info"><b>' + r + '</b></div></div>').join('');
+}
+function toggleDark(el) { dark = !dark; el.classList.toggle('on'); document.body.classList.toggle('dark'); save(); }
+
+// ===== PROFILE =====
+function changePhoto(e) {
+  let f = e.target.files[0]; if (!f) return;
+  let r = new FileReader();
+  r.onload = () => { myPhoto = r.result; save(); setAvatars(); toast('Photo updated!'); };
+  r.readAsDataURL(f);
+}
+async function saveProfile2() {
+  myName = document.getElementById('editName2').value || myName;
+  myBio = document.getElementById('editBio2').value || myBio;
+  save(); setAvatars();
+  if (db && auth && auth.currentUser) { try { await db.collection('users').doc(auth.currentUser.uid).set({ name: myName, bio: myBio, photo: myPhoto }, {merge:true}); } catch(e){} }
+  toast('Profile saved! ✅ — Firebase ☁️');
+}
+
+// ===== START =====
+function renderAll() {
+  renderPosts(); renderFriends(); renderChatsView(); renderNotifsView(); renderMarket(); renderWatch(); renderReels(); renderGroupChats(); renderDashboard();
+  loadPostsFromFirebase();
+}
+if (localStorage.getItem('lc_name')) { document.getElementById('fullName').value = myName; setAvatars(); }
+// Auto-login if Firebase session exists
+if (auth) {
+  auth.onAuthStateChanged(user => {
+    if (user) {
+      document.getElementById('loginPage').style.display = 'none';
+      document.getElementById('mainApp').style.display = 'block';
+      renderAll();
+    }
+  });
+}
+
+</script>
+</body>
+</html>
